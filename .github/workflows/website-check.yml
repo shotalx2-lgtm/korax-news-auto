@@ -1,0 +1,41 @@
+name: KORAX website checks
+
+on:
+  push:
+    branches: [korax-news-website]
+    paths:
+      - "website/**"
+      - ".github/workflows/website-check.yml"
+  pull_request:
+    paths:
+      - "website/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Cloudflare Pages functions
+        run: |
+          node --check website/functions/api/news.js
+          node --check website/functions/api/matches.js
+      - name: Validate website JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("website/index.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>([\s\S]*?)</script>", html)
+          if not match:
+              raise SystemExit("Inline website JavaScript was not found")
+          Path("/tmp/korax-site.js").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/korax-site.js
+      - name: Check required site files
+        run: |
+          test -s website/index.html
+          test -s website/functions/api/news.js
+          test -s website/functions/api/matches.js

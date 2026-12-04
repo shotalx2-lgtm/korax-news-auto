@@ -31,7 +31,7 @@ export async function onRequestGet(){
  }));
  const items=[],seen=new Set();
  for(const x of results)if(x.status==="fulfilled")for(const n of x.value){
-  const key=n.title.toLocaleLowerCase("ar").replace(/[\s\W_]+/g,"").slice(0,100);
+  const key=n.title.toLocaleLowerCase("ar").replace(/[^\p{L}\p{N}]+/gu,"").slice(0,100);
   if(!key||seen.has(key))continue;seen.add(key);items.push(n);
  }
  items.sort((a,b)=>(Date.parse(b.publishedAt||"")||0)-(Date.parse(a.publishedAt||"")||0));
